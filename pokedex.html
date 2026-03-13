@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pokédex</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div
+      style="
+        display: flex;
+        flex-direction: row;
+        align-items: end;
+        justify-content: end;
+      "
+    >
+      <a
+        href="index.html"
+        style="
+          display: inline-block;
+          padding: 10px 20px;
+          background-color: #007bff;
+          color: white;
+          text-decoration: none;
+          border-radius: 5px;
+        "
+        >Volver a la página principal</a
+      >
+    </div>
+    <div
+      style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+      "
+    >
+      <div>
+        <h1>Pokédex</h1>
+      </div>
+      <div>
+        <label for="name">
+          Buscar Pokémon:
+          <input
+            type="text"
+            name="name"
+            id="name"
+            placeholder="ejemplo Pikachu ..."
+          />
+          <button onclick="fetchPokemon()">Buscar</button>
+        </label>
+      </div>
+      <div id="pokemon-info"></div>
+    </div>
+
+    <script>
+      function fetchPokemon() {
+        let pokemonName = document.getElementById("name").value.toLowerCase();
+        let url = `https://pokeapi.co/api/v2/pokemon/${pokemonName}`;
+        fetch(url)
+          .then((response) => {
+            if (response.ok) {
+              return response.json();
+            } else {
+              throw new Error("Pokémon no encontrado");
+            }
+          })
+          .then((data) => {
+            document.getElementById("pokemon-info").innerHTML = `
+            <h2>${data.name.toUpperCase()}</h2>
+            <img src="${data.sprites.front_default}" alt="${data.name}" />
+            <p>Altura: ${data.height}</p>
+            <p>Peso: ${data.weight}</p>
+               `;
+          })
+          .catch((error) => {
+            document.getElementById("pokemon-info").innerHTML =
+              `<p>${error.message}</p>`;
+          });
+      }
+    </script>
+  </body>
+</html>
