@@ -6,60 +6,91 @@
     <title>Pokédex</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
-    <div
-      style="
-        display: flex;
-        flex-direction: row;
-        align-items: end;
-        justify-content: end;
-      "
-    >
-      <a
-        href="index.html"
-        style="
-          display: inline-block;
-          padding: 10px 20px;
-          background-color: #007bff;
-          color: white;
-          text-decoration: none;
-          border-radius: 5px;
-        "
-        >Volver a la página principal</a
-      >
-    </div>
-    <div
-      style="
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        height: 100vh;
-      "
-    >
-      <div>
+  <body class="body-pokedex">
+    <div class="div-book">
+      <div class="div-book-header">
         <h1>Pokédex</h1>
+        <a class="button-go-index" href="index.html">Off</a>
       </div>
-      <div>
-        <label for="name">
-          Buscar Pokémon:
-          <input
-            type="text"
-            name="name"
-            id="name"
-            placeholder="ejemplo Pikachu ..."
-          />
-          <button onclick="fetchPokemon()">Buscar</button>
-        </label>
+      <div class="div-book-body">
+        <div class="div-book-body-left">
+          <div class="display-image" id="display_image"></div>
+          <div>
+            <label for="name">
+              <input
+                class="input-search"
+                type="text"
+                name="name"
+                id="name"
+                placeholder="ejemplo Pikachu ..."
+              />
+              <button class="button-search" onclick="fetchPokemon()">
+                Buscar
+              </button>
+            </label>
+          </div>
+          <div class="display-and-buttons">
+            <div class="info-pokemon" id="info_pokemon"></div>
+            <div class="buttons-container">
+              <div>
+                <button
+                  class="arrow-up arrow"
+                  id="up_arrow"
+                  onclick="nextPokemon(5)"
+                >
+                  <span>↑</span>
+                </button>
+              </div>
+              <div class="buttons-container-medium">
+                <button
+                  class="arrow-left arrow"
+                  id="left_arrow"
+                  onclick="previousPokemon()"
+                >
+                  <span>←</span>
+                </button>
+                <button
+                  class="arrow-right arrow"
+                  id="right_arrow"
+                  onclick="nextPokemon()"
+                >
+                  <span>→</span>
+                </button>
+              </div>
+              <div>
+                <button
+                  class="arrow-down arrow"
+                  id="down_arrow"
+                  onclick="previousPokemon(5)"
+                >
+                  <span>↓</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="div-book-body-separator"></div>
+        <div class="div-book-body-right">
+          <div class="details-pokemon" id="details_pokemon"></div>
+        </div>
       </div>
-      <div id="pokemon-info"></div>
     </div>
 
     <script>
-      function fetchPokemon() {
-        let pokemonName = document.getElementById("name").value.toLowerCase();
+      function fetchPokemon(searchValue, shouldRender = true) {
+        let input = document.getElementById("name");
+        let pokemonName = (searchValue ?? input.value)
+          .toString()
+          .trim()
+          .toLowerCase();
         let url = `https://pokeapi.co/api/v2/pokemon/${pokemonName}`;
-        fetch(url)
+
+        if (!pokemonName) {
+          document.getElementById("details_pokemon").innerHTML =
+            "<p>Por favor, ingresa el nombre o ID de un Pokémon.</p>";
+          return;
+        }
+        return fetch(url)
           .then((response) => {
             if (response.ok) {
               return response.json();
@@ -68,17 +99,63 @@
             }
           })
           .then((data) => {
-            document.getElementById("pokemon-info").innerHTML = `
+            if (shouldRender) {
+              document.getElementById("details_pokemon").innerHTML = `
             <h2>${data.name.toUpperCase()}</h2>
-            <img src="${data.sprites.front_default}" alt="${data.name}" />
+            <p>ID: ${data.id}</p>
             <p>Altura: ${data.height}</p>
             <p>Peso: ${data.weight}</p>
+            <h3>Habilidades:</h3>
+            <ul>
+              ${data.abilities.map((a) => `<li>${a.ability.name}</li>`).join("")}
+            </ul>
+            <h3>Atributos:</h3>
+            <ul>
+              ${data.stats
+                .map((s) => `<li>${s.stat.name}: ${s.base_stat}</li>`)
+                .join("")}
+            </ul>
                `;
+              document.getElementById("display_image").innerHTML =
+                `<img class="image-pokemon" src="${data.sprites.front_default}" alt="${data.name}" />`;
+              document.getElementById("info_pokemon").innerHTML =
+                `<h2 style="font-weight: bold;">${data.name.charAt(0).toUpperCase() + data.name.slice(1)}</h2>
+            <p>Pokémon de tipo ${data.types.map((t) => t.type.name).join(", ")}. Los pokémon de este tipo suelen tener habilidades únicas.</p>`;
+              input.value = data.name;
+            }
+            return data;
           })
           .catch((error) => {
-            document.getElementById("pokemon-info").innerHTML =
+            document.getElementById("details_pokemon").innerHTML =
               `<p>${error.message}</p>`;
+            throw error;
           });
+      }
+
+      function nextPokemon(offset = 1) {
+        let pokemonValue = document.getElementById("name").value.trim();
+
+        if (!pokemonValue) {
+          fetchPokemon(1);
+          return;
+        }
+
+        fetchPokemon(pokemonValue, false)
+          .then((data) => fetchPokemon(data.id + offset))
+          .catch(() => {});
+      }
+
+      function previousPokemon(offset = 1) {
+        let pokemonValue = document.getElementById("name").value.trim();
+
+        if (!pokemonValue) {
+          fetchPokemon(1);
+          return;
+        }
+
+        fetchPokemon(pokemonValue, false)
+          .then((data) => fetchPokemon(data.id - offset))
+          .catch(() => {});
       }
     </script>
   </body>
